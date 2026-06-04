@@ -1,0 +1,11 @@
+pandas
+numpy
+statsmodels
+yfinance
+pandas-datareader
+matplotlib
+plotly
+streamlit
+requests
+lxml
+html5lib
