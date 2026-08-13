@@ -22,26 +22,14 @@ risk attribution, scenario shocks, peer comparison, and residual PCA. Charts are
 interactive (hover, zoom, toggle series). Re-open it any time and it re-fetches
 fresh data.
 
-### Deploy to Streamlit Community Cloud (free, auto-updating)
+### Deploy your own copy (Streamlit Community Cloud, free)
 
-1. Push this repo to GitHub (see below).
+1. Fork this repo to your own GitHub account.
 2. Go to <https://share.streamlit.io>, sign in with GitHub, **New app**.
 3. Pick the repo/branch and set the main file to `app.py`.
 4. Deploy. You get a public URL that **redeploys automatically on every push** —
-   so the live dashboard always reflects the latest code, and re-fetches market
-   data on each visit. `requirements.txt` tells the cloud what to install.
-
-### Put it on GitHub
-
-```bash
-cd factor-analyzer
-git init && git add . && git commit -m "Factor exposure analyzer"
-git branch -M main
-git remote add origin https://github.com/<you>/factor-analyzer.git
-git push -u origin main
-```
-
-`.gitignore` already excludes `.venv/`, `output/`, caches, and Streamlit secrets.
+   the live dashboard always reflects the latest code and re-fetches market data
+   on each visit. `requirements.txt` tells the cloud what to install.
 
 ## Factors
 
