@@ -66,6 +66,40 @@ Plus two ETF-built proxies (because French doesn't publish them):
 Note: "carry" is not really an equity factor (it's an FX/futures concept). We
 use dividend-yield exposure as the closest equity analog and label it as such.
 
+### Why ETF spreads, not academic factors (a deliberate tradeoff)
+
+`SPLV − SPY` and `VYM − SPY` are **investable ETF return spreads, not
+academically constructed factors** in the Fama–French sense. That is a conscious
+choice, and it carries costs worth naming up front:
+
+- **Fee drag** — SPLV/VYM charge expense ratios (SPY too, but not identically),
+  so the spread is contaminated by a small, roughly constant cost wedge.
+- **Tracking error** — an ETF is the fund's *implementation* of an index, not
+  the index itself; sampling and rebalancing introduce noise.
+- **Provider index methodology** — "low volatility" here means *S&P's* low-vol
+  index rules (trailing-vol ranking, rebalance cadence, sector caps), not a
+  long/short quintile sort on realized volatility. A purist low-vol factor
+  (e.g., BAB — betting-against-beta) would look different.
+
+The upside is that these proxies describe **exposures a real portfolio could
+actually hold and trade**, priced daily and available via one reliable data
+source (yfinance). For a tool meant to answer "what is this stock's exposure to
+a low-vol tilt an investor could buy," an investable proxy is the more honest
+instrument than a paper factor. If you want the academic construct instead, swap
+in AQR's BAB / QMJ series or build long/short sorts — the regression engine
+doesn't care where the factor columns come from.
+
+### Known limitation: history floor ≈ May 2011
+
+Because `build_factor_panel` inner-joins the ETF proxies with the French
+factors, **the panel cannot start before SPLV's inception (2011-05-05)** — the
+low-vol proxy simply doesn't exist earlier. Request an earlier start (say 2005)
+and you silently get ~2011 onward. To avoid that looking like a bug, both the
+CLI and the dashboard **warn at runtime** when the requested start is truncated,
+and report the actual first date used. Lifting this floor means replacing SPLV
+with a longer-history low-vol series (an academic BAB factor goes back to the
+1930s; a different low-vol ETF only pushes it a few years).
+
 ### Optional macro factors (`--macro`)
 
 | Symbol    | Source          | Transform        | Meaning                 |

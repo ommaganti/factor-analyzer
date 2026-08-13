@@ -25,6 +25,10 @@ def _retrying_session(total: int = 1, backoff: float = 0.5) -> requests.Session:
     s.headers.update({"User-Agent": "Mozilla/5.0"})
     return s
 
+# Default lookback window, shared by every entry point (CLI + dashboard) so the
+# two can't drift out of sync. Change it here and both update.
+DEFAULT_LOOKBACK_YEARS = 5
+
 # Ken French daily 5-factor set + momentum, in percent. We convert to decimal.
 FF5_DAILY = "F-F_Research_Data_5_Factors_2x3_daily"
 MOM_DAILY = "F-F_Momentum_Factor_daily"
@@ -32,8 +36,12 @@ MOM_DAILY = "F-F_Momentum_Factor_daily"
 # ETF proxies for factors French doesn't publish (or publishes weakly):
 #  - Low volatility:  SPLV minus SPY
 #  - Dividend / carry: VYM minus SPY
+# These are investable ETF return spreads, not academically constructed factors.
+# The binding history constraint is SPLV's inception (2011-05-05): because the
+# panel inner-joins on overlapping dates, no analysis can start before then.
 LOWVOL_LONG, LOWVOL_SHORT = "SPLV", "SPY"
 DIV_LONG, DIV_SHORT = "VYM", "SPY"
+PROXY_HISTORY_FLOOR = "2011-05-05"  # SPLV inception; earliest usable panel date
 
 
 def _ff_to_decimal(df: pd.DataFrame) -> pd.DataFrame:
@@ -94,6 +102,27 @@ def build_factor_panel(start: str, end: str) -> pd.DataFrame:
     proxies = fetch_proxy_factors(start, end)
     panel = ff.join(proxies, how="inner")
     return panel
+
+
+def start_truncation_note(panel: pd.DataFrame, requested_start: str) -> str | None:
+    """If the panel begins meaningfully later than requested (because of the
+    SPLV history floor), return a human-readable note; else None.
+
+    Callers surface this however suits them (print for the CLI, st.warning for
+    the dashboard) so a user who asks for 2005 isn't left thinking they got a bug.
+    """
+    if panel.empty:
+        return None
+    req = pd.Timestamp(requested_start)
+    actual = panel.index.min()
+    # Tolerate a week of slack for weekends/holidays before calling it truncation.
+    if actual > req + pd.Timedelta(days=7):
+        return (
+            f"Requested start {req.date()} but the factor panel begins "
+            f"{actual.date()} — bounded by the SPLV low-vol proxy inception "
+            f"(~{PROXY_HISTORY_FLOOR}). Using {actual.date()} onward."
+        )
+    return None
 
 
 def align_excess_returns(stock_ret: pd.Series, factors: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame]:

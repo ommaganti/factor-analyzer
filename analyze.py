@@ -21,11 +21,11 @@ import report
 
 def parse_args() -> argparse.Namespace:
     today = date.today()
-    five_yrs_ago = today - timedelta(days=5 * 365)
+    default_start = today - timedelta(days=365 * data_mod.DEFAULT_LOOKBACK_YEARS)
     p = argparse.ArgumentParser(description="Factor-exposure analyzer.")
     p.add_argument("tickers", nargs="+",
                    help="Stock tickers. First = target; rest = explicit peers.")
-    p.add_argument("--start", default=str(five_yrs_ago), help="Start date YYYY-MM-DD.")
+    p.add_argument("--start", default=str(default_start), help="Start date YYYY-MM-DD.")
     p.add_argument("--end", default=str(today), help="End date YYYY-MM-DD.")
     p.add_argument("--window", type=int, default=252, help="Rolling-beta window (days).")
     p.add_argument("--outdir", default="output", help="Where to write outputs.")
@@ -66,6 +66,9 @@ def main() -> None:
     factors = data_mod.build_factor_panel(args.start, args.end)
     print(f"  equity factor panel: {len(factors)} days, "
           f"columns: {list(factors.columns)}")
+    trunc = data_mod.start_truncation_note(factors, args.start)
+    if trunc:
+        print(f"  [note] {trunc}")
     if args.macro:
         macro = data_mod.fetch_macro_factors(args.start, args.end, calendar=factors.index)
         if macro.empty or macro.shape[1] == 0:

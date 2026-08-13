@@ -78,7 +78,7 @@ st.sidebar.caption("Regress a stock's returns on equity (+ macro) factors.")
 today = date.today()
 ticker = st.sidebar.text_input("Target ticker", "AAPL").strip().upper()
 c1, c2 = st.sidebar.columns(2)
-start = c1.date_input("Start", today - timedelta(days=4 * 365))
+start = c1.date_input("Start", today - timedelta(days=365 * data_mod.DEFAULT_LOOKBACK_YEARS))
 end = c2.date_input("End", today)
 window = st.sidebar.slider("Rolling window (days)", 60, 504, 252, step=21)
 macro = st.sidebar.checkbox("Include macro factors (10Y, USD, oil, VIX)", value=False)
@@ -102,6 +102,9 @@ p = dict(
 try:
     with st.spinner("Fetching factor panel…"):
         factors = load_factors(p["start"], p["end"])
+        trunc = data_mod.start_truncation_note(factors, p["start"])
+        if trunc:
+            st.warning(trunc)
         macro_note = ""
         if p["macro"]:
             m = load_macro(p["start"], p["end"], tuple(factors.index))
